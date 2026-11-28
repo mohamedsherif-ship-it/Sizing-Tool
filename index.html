@@ -68,7 +68,7 @@ function fit(it,s,pre){const pb=pre?[pre]:[];
 function sec1(sec,fi,det,f4,nm){const it=[],ups=[],bws=(sec.bw||[]).slice(),EG=t=>t==='XT7'||t==='E1.2'||t==='E2.2',EL=t=>/^XT[1-5]$/.test(t);
  BRK.forEach(t=>{const q=sec.q[t]||0;for(let i=0;i<q;i++)HT[t]?it.push({t,h:HT[t][fi]+(sec.op4?5:0),sh:EL(t),a:((sec.am||{})[t]||[])[i]||0}):ups.push(t)});
  let pfp=null,pre=null;const pt=sec.pf,ps=pfc(sec,det,nm),hd=!!ps.pd;
- if(pt&&pt!=='No'){if(HT[pt]){const h=HT[pt][fi];
+ if(pt&&pt!=='No'){if(HT[pt]){const h=HT[pt][fi]+(sec.op4?5:0);
    if(hd){pre={cap:120,closed:!/^XT[12]$/.test(pt),sh:0,used:h+40*ps.pd.length,items:[{t:pt,h:h+40*ps.pd.length,sh:0,pf:1}]};if(pre.used>120)return null}
    else it.push({t:pt,h,sh:EL(pt),pf:1})}
   else pfp=P('up',Math.max(hd?60:0,UW[pt]),[pt,'PF'],Object.assign({isPF:1},hd?{pd:ps.pd,det}:{}))}
@@ -79,14 +79,14 @@ function sec1(sec,fi,det,f4,nm){const it=[],ups=[],bws=(sec.bw||[]).slice(),EG=t
  const cl=[];let si=0;
  best.b.forEach(b=>{const c={};b.items.filter(i=>!i.pf).forEach(i=>c[i.t]=(c[i.t]||0)+1);
   const ln=Object.keys(c).sort((a,z)=>BRK.indexOf(z)-BRK.indexOf(a)).map(t=>c[t]+' '+t),pf=b.items.some(i=>i.pf);
-  if(pf)ln.unshift('PF '+pt);const ut=b.sh?el[si++]:null;if(ut)ln.unshift(ut);cl.push({pc:P('xt',ut&&f4&&ut==='XT7'?40:60,ln,{items:b.items,isPF:pf}),u:b.used,pf:+pf,sh:+b.sh})});
+  if(pf)ln.unshift('PF '+pt);const ut=b.sh?el[si++]:null;if(ut)ln.unshift(ut);cl.push({pc:P('xt',ut&&f4&&ut==='XT7'?40:60,ln,{items:b.items,isPF:pf,hs:b.items.reduce((q,i)=>q+i.h,0),cap:b.cap}),u:b.used,pf:+pf,sh:+b.sh})});
  cl.sort((a,z)=>z.pf-a.pf||a.sh-z.sh||a.u-z.u);
  let pm=null,tail=[];if(hd){if(pfp)pm=pfp;else{const f=cl.shift();pm=f.pc;pm.pd=ps.pd;pm.det=det;tail=[sp(40)]}}
  const pg=chain(ps.cells.map(d=>P('pf',60,[],{dr:d,det})),pm,tail),g=[];for(let i=0;i<cl.length;){if(!f4&&i+1<cl.length){g.push({lab:'160 (60+40+60)',p:[cl[i].pc,sp(40),cl[i+1].pc]});i+=2}else{g.push({lab:'100 (60+40)',p:[cl[i].pc,sp(40)]});i++}}
  const st=el.slice(best.s).concat(ot).map(t=>({p:[P('up',UW[t],[t])]}));
  bws.forEach(t=>st.push({p:[P('up',40,[t,'busway'])]}));
  if(!g.length&&!tail.length){const k=Math.ceil(st.length/4);let c=0;st.forEach(x=>{if(c<k&&x.p[0].w===60){x.p.push(sp(20));c++}})}
- const seq=[...pg,...(pfp&&!hd?[{p:[pfp]}]:[]),...g,...st];return{seq,hd,w:seq.reduce((a,x)=>a+x.p.reduce((q,p)=>q+p.w+(p.k!=='sp'?9.9:0),0),0),d:[...ps.cells.map(c=>c.flat().reduce((q,v)=>q+v,0)).map((v,i)=>'PFC cell '+(i+1)+': '+v+' kvar'),...(pt&&pt!=='No'?['PF breaker: '+pt+(hd?' (cell with a drawer: '+ps.pd.flat().join('+')+' kvar)':'')]:[]),...(hd&&!pfp?[pm.lines.join(', ')]:[]),...cl.map(c=>c.pc.lines.join(', ')),...st.map(x=>x.p[0].lines.join(' ')+' (own cell)')]}}
+ const seq=[...pg,...(pfp&&!hd?[{p:[pfp]}]:[]),...g,...st];return{seq,hd,w:seq.reduce((a,x)=>a+x.p.reduce((q,p)=>q+p.w+(p.k!=='sp'?9.9:0),0),0),d:[...ps.cells.map(c=>c.flat().reduce((q,v)=>q+v,0)).map((v,i)=>'PFC cell '+(i+1)+': '+v+' kvar'),...(pt&&pt!=='No'?['PF breaker: '+pt+(hd?' (cell with a drawer: '+ps.pd.flat().join('+')+' kvar)':'')]:[]),...(hd&&!pfp?[pm.lines.join(', ')+' ('+pm.hs+' / '+pm.cap+' cm)']:[]),...cl.map(c=>c.pc.lines.join(', ')+' ('+c.pc.hs+' / '+c.pc.cap+' cm)'),...st.map(x=>x.p[0].lines.join(' ')+' (own cell)')]}}
 function section(sec,fi,det,f4){const A=sec1(sec,fi,det,f4,0),B=sec1(sec,fi,det,f4,/^XT[1-5]$/.test(sec.pf||'')?2:1);return B&&B.hd&&B.w<A.w?B:A}
 const rev=g=>g.slice().reverse().map(x=>({lab:x.lab,p:x.p.slice().reverse()}));
 function build(pn){_s=12345;const fi=FM.indexOf(pn.form),f4=pn.form==='4',S=pn.secs.slice(0,SCH[pn.scheme]).map(s=>section(Object.assign(s,{op4:pn.opoles==4}),fi,pn.det,f4)),I=pn.inc,A=inc;let sg;
@@ -100,7 +100,8 @@ function build(pn){_s=12345;const fi=FM.indexOf(pn.form),f4=pn.form==='4',S=pn.s
  const U=[];sg.forEach(s=>{const m=/^Section (\d)/.exec(s.n);U.push(...units(m?S[m[1]-1].seq:s.g))});
  const cn={};U.forEach(u=>{const sum=u.parts.reduce((a,b)=>a+b,0),l=u.riser?'40 (riser cell)':u.parts.length>1?sum+' ('+u.parts.slice().sort((a,b)=>b-a).join('+')+')':String(sum);cn[l]=cn[l]||{n:0,sum,l};cn[l].n++});
  const ct=Object.values(cn).sort((a,b)=>a.sum-b.sum||a.l.localeCompare(b.l));
- return{sg,st,ct,dep:pn.amp?(pn.amp>=4000?99.9:79.9):0,sd:S.map((s,i)=>({n:'Section '+(i+1),l:s.d}))}}
+ const warn=[];sg.forEach(s=>s.g.forEach(g=>g.p.forEach(p=>{if(p.hs>p.cap)warn.push('A cell ('+p.lines.join(', ')+') is '+p.hs+' cm, over the '+p.cap+' cm limit.')})));
+ return{sg,st,ct,warn,dep:pn.amp?(pn.amp>=4000?99.9:79.9):0,sd:S.map((s,i)=>({n:'Section '+(i+1),l:s.d}))}}
 function units(gs){const U=[];gs.forEach(g=>{let cur=null,pend=0;g.p.forEach(p=>{if(p.k==='sp'&&!p.riser){if(cur)cur.parts.push(p.w);else pend=p.w}else{cur={parts:(pend?[pend]:[]).concat(p.w),riser:!!p.riser};pend=0;U.push(cur)}})});return U}
 function check(pn){if(!(pn.scheme in SCH))return'Choose a scheme (cell B4 in the sheet).';if(!FM.includes(pn.form))return'Choose a form (cell B5 in the sheet).';
  const n=[1,pn.scheme!=='1 incomer',/coupler/.test(pn.scheme),/^2 out/.test(pn.scheme),pn.scheme.endsWith('2 couplers')],nm=['Incomer 1','Incomer 2','Coupler 1','Incomer 3','Coupler 2'];
@@ -185,7 +186,7 @@ const cuT=pn=>{const cu=pn._cu,tot=cu.reduce((a,c)=>a+c.kg,0)*1.02;return '<p cl
  '<tr><td colspan="6"><b>Total (x1.02)</b></td><td><b>'+f2(tot)+'</b></td></tr></table></div>'};
 function card(pn){const el=document.createElement('section');el.className='card';let r=null,msg=check(pn);
  if(!msg)try{r=build(pn);pn._r=r;pn._bb=busbars(pn,r);pn._cu=cuRows(pn,pn._bb)}catch(e){msg='Could not size this panel: '+e.message;r=null}
- const sh=pn._show!==false,w=[];if(r){if(!pn.amp)w.push('Choose the panel rating for the depth and copper.');if(!pn.amb)w.push('Ambient not chosen: 40 C used.');if(!pn.neu||!pn.ear)w.push('Neutral or Earth not chosen: Half and Quarter used.')}
+ const sh=pn._show!==false,w=[];if(r){r.warn.forEach(x=>w.push(x));if(!pn.amp)w.push('Choose the panel rating for the depth and copper.');if(!pn.amb)w.push('Ambient not chosen: 40 C used.');if(!pn.neu||!pn.ear)w.push('Neutral or Earth not chosen: Half and Quarter used.')}
  el.innerHTML='<div class="top"><div><h2>'+esc(pn.name)+'</h2><p>'+esc(pn.scheme||'No scheme chosen')+(pn.amp?', '+pn.amp+' A':'')+'</p></div><div class="ctl"><label>Form <select>'+FM.map(f=>'<option'+(f===pn.form?' selected':'')+'>'+f+'</option>').join('')+'</select></label>'+
   (r?'<label class="sw"><input type="checkbox" class="shc"'+(sh?' checked':'')+'> Show copper</label><button class="p1" title="PDF option 1: layout with copper">PDF 1</button><button class="p2 alt" title="PDF option 2: layout only">PDF 2</button>':'')+'</div></div>';
  el.querySelector('select').onchange=e=>{pn.form=e.target.value;el.replaceWith(card(pn))};
@@ -201,23 +202,38 @@ const dpdf=(doc,oy)=>({rect:(x,y,w,h,k)=>{doc.setFillColor(...rgb(COL[k][0]));do
  line:(x1,y,x2)=>{doc.setDrawColor(150);doc.setLineWidth(.4);doc.line(x1*K,oy+y*K,x2*K,oy+y*K)},
  ln:(x1,y1,x2,y2,c,w)=>{doc.setDrawColor(...rgb(c));doc.setLineWidth(w*.7);doc.line(x1*K,oy+y1*K,x2*K,oy+y2*K)},
  lbl:(xc,y,parts)=>{doc.setFontSize(9);doc.setFont(undefined,'bold');const tw=parts.reduce((s,p)=>s+doc.getTextWidth(p[0]),0);let xx=xc*K-tw/2;parts.forEach(p=>{doc.setTextColor(...rgb(p[1]||'#282828'));doc.text(p[0],xx,oy+y*K,{baseline:'middle'});xx+=doc.getTextWidth(p[0])})}});
+function ptab(doc,x,y,cols,rows,tot){const rh=16;let cx=x;
+ doc.setLineWidth(.5);doc.setFont(undefined,'bold');doc.setFontSize(9);
+ cols.forEach(c=>{doc.setFillColor(31,78,120);doc.setDrawColor(120,120,120);doc.rect(cx,y,c.w,rh,'FD');doc.setTextColor(255,255,255);doc.text(c.h,cx+c.w/2,y+rh/2,{align:'center',baseline:'middle'});cx+=c.w});
+ y+=rh;
+ rows.forEach((r,ri)=>{const last=tot&&ri===rows.length-1;cx=x;
+  cols.forEach((c,i)=>{if(last)doc.setFillColor(226,232,240);else if(ri%2)doc.setFillColor(244,246,249);else doc.setFillColor(255,255,255);
+   doc.setDrawColor(150,150,150);doc.rect(cx,y,c.w,rh,'FD');doc.setTextColor(25,25,25);doc.setFont(undefined,last?'bold':'normal');
+   const s=String(r[i]);let fs=9;doc.setFontSize(fs);while(doc.getTextWidth(s)>c.w-8&&fs>5){fs-=.5;doc.setFontSize(fs)}
+   if(c.al==='l')doc.text(s,cx+5,y+rh/2,{baseline:'middle'});else doc.text(s,cx+c.w/2,y+rh/2,{align:'center',baseline:'middle'});cx+=c.w});
+  y+=rh});return y}
 function pdf(list,opt){const J=window.jspdf.jsPDF;let doc;
- list.forEach(pn=>{const r=pn._r;if(!r)return;const o1=opt===1,bb=pn._bb,cu=pn._cu||[];Y0=o1?106:34;const it=[],L=(s,b)=>it.push({s,b}),Rw=(c,xs,b)=>it.push({c,xs,b});
-  L('Cells by type',1);Rw(['Cell type (cm)','Outer width (cm)','Count'],[10,170,290],1);r.ct.forEach(c=>Rw([c.l,fm(c.sum+9.9),String(c.n)],[10,170,290]));
-  if(o1){const tot=cu.reduce((a,c)=>a+c.kg,0)*1.02,xs=[10,150,230,300,350,400,470,520,570];
-   it.push({gap:1});L('Copper calculation (ambient '+(pn.amb||40)+' C, Neutral '+(pn.neu||'Half')+', Earth '+(pn.ear||'Quarter')+', Main bar C.S.A '+(cu[0]?cu[0].csa:'')+')',1);
-   Rw(['Busbar','Ref','C.S.A','Icw','IP','Length (cm)','Phases','Count','Copper (kg)'],xs,1);
-   cu.forEach(c=>Rw([c.name,c.ref,String(c.csa),String(c.icw),String(c.ip),fm(c.len),fm(c.ph),String(c.n),f2(c.kg)],xs));
-   Rw(['Total x1.02','','','','','','','',f2(tot)],xs,1);L('Length is the length of one bar. Copper (kg) = factor x phases x length x count / 1000.');
-   if(bb.vd.length){it.push({gap:1});L('Vertical Distribution (sum of amps x diversity factor, rounded up)',1);const x2=[10,100,330,380,440,480,550];Rw(['Cell','Breakers','Count','Sum (A)','Factor','Design (A)','Busbar (A)'],x2,1);
-    bb.vd.forEach(v=>Rw(['Section '+v.sec,v.desc,String(v.n),String(v.sum),String(v.df),String(Math.round(v.des)),String(v.rating)],x2))}}
-  const W=Math.max((r.st.t+2*X0)*K,680),oy=64,dh=(Y0+H+44)*K,Hh=oy+dh+16+it.length*12+30,o=W>=Hh?'l':'p';
+ list.forEach(pn=>{const r=pn._r;if(!r)return;const o1=opt===1,bb=pn._bb,cu=pn._cu||[];Y0=o1?106:34;const bl=[];
+  bl.push({t:'h',s:'Cells by type'});
+  bl.push({t:'t',cols:[{h:'Cell type (cm)',w:170,al:'l'},{h:'Outer width (cm)',w:130},{h:'Count',w:80}],rows:r.ct.map(c=>[c.l,fm(c.sum+9.9),String(c.n)])});
+  if(o1){const tot=cu.reduce((a,c)=>a+c.kg,0)*1.02;
+   bl.push({t:'h',s:'Copper calculation (ambient '+(pn.amb||40)+' C, Neutral '+(pn.neu||'Half')+', Earth '+(pn.ear||'Quarter')+', Main bar C.S.A '+(cu[0]?cu[0].csa:'')+')'});
+   bl.push({t:'t',tot:1,cols:[{h:'Busbar',w:130,al:'l'},{h:'Ref',w:80},{h:'C.S.A',w:90},{h:'Icw',w:50},{h:'IP',w:45},{h:'Length (cm)',w:75},{h:'Phases',w:55},{h:'Count',w:50},{h:'Copper (kg)',w:85}],
+    rows:[...cu.map(c=>[c.name,c.ref,String(c.csa),String(c.icw),String(c.ip),fm(c.len),fm(c.ph),String(c.n),f2(c.kg)]),['Total x1.02','','','','','','','',f2(tot)]]});
+   bl.push({t:'n',s:'Length is the length of one bar. Copper (kg) = factor x phases x length x count / 1000.'});
+   if(bb.vd.length){bl.push({t:'h',s:'Vertical Distribution (sum of amps x diversity factor, rounded up)'});
+    bl.push({t:'t',cols:[{h:'Cell',w:70,al:'l'},{h:'Breakers',w:250,al:'l'},{h:'Count',w:50},{h:'Sum (A)',w:60},{h:'Factor',w:55},{h:'Design (A)',w:70},{h:'Busbar (A)',w:70}],
+     rows:bb.vd.map(v=>['Section '+v.sec,v.desc,String(v.n),String(v.sum),String(v.df),String(Math.round(v.des)),String(v.rating)])})}}
+  const bh=bl.reduce((a,q)=>a+(q.t==='t'?(q.rows.length+1)*16+10:q.t==='h'?18:14),0);
+  const W=Math.max((r.st.t+2*X0)*K,700),oy=64,dh=(Y0+H+44)*K,Hh=oy+dh+16+bh+20,o=W>=Hh?'l':'p';
   if(!doc)doc=new J({unit:'pt',format:[W,Hh],orientation:o});else doc.addPage([W,Hh],o);
   doc.setFont(undefined,'bold');doc.setTextColor(20);doc.setFontSize(15);doc.text('Panel layout - Option '+opt+(o1?': with copper calculations':''),X0*K,26);
   doc.setFont(undefined,'normal');doc.setFontSize(10);doc.text(pn.name+': '+(pn.amp?pn.amp+' A, ':'')+'Form '+pn.form+', '+pn.scheme+'. Width '+fm(r.st.t)+' cm, Depth '+(r.dep||'?')+' cm, '+r.st.c+' cells + '+r.st.r+' riser cell(s)',X0*K,44);
   paint(r.sg,dpdf(doc,oy));if(o1)overlay(dpdf(doc,oy),bb,pn);
-  let y=oy+dh+16;doc.setFontSize(9);
-  it.forEach(q=>{if(q.gap){y+=8;return}doc.setTextColor(20);doc.setFont(undefined,q.b?'bold':'normal');if(q.c)q.c.forEach((t,i)=>doc.text(t,X0*K+q.xs[i],y));else doc.text(q.s,X0*K,y);y+=12})});
+  let y=oy+dh+16;
+  bl.forEach(q=>{if(q.t==='t'){y=ptab(doc,X0*K,y,q.cols,q.rows,q.tot)+10}
+   else if(q.t==='h'){doc.setTextColor(20);doc.setFont(undefined,'bold');doc.setFontSize(10);doc.text(q.s,X0*K,y+10);y+=18}
+   else{doc.setTextColor(70);doc.setFont(undefined,'normal');doc.setFontSize(9);doc.text(q.s,X0*K,y+8);y+=14}})});
  if(doc)doc.save(opt===1?'Panels_Option1_Layout_and_Copper.pdf':'Panels_Option2_Layout.pdf')}
 function dlCu(){const wb=XLSX.utils.book_new(),used={};
  PN.forEach(pn=>{const cu=pn._cu;if(!pn._r||!cu)return;
